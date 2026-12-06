@@ -26,4 +26,30 @@ Make sure your channel scan has been performed within the Tablo itself.
 - Point your player or NextPVR at `http://<this device's IP>:8050/playlist.m3u`, and its guide source at `http://<this device's IP>:8050/epg.xml`.
 
 Re-run `tablo_setup.py` any time the Tablo's IP, this device's IP, or the port changes. Existing keys are reused if they still work.
-# tablo-npvr
+
+## Running with pm2 (optional)
+pm2 keeps the server running, restarts it on crash, and can refresh the guide on a schedule. It needs Node (`pkg install nodejs` in Termux, then `npm install -g pm2`). It adds roughly 50 MB of memory on its own.
+
+Run these from the project folder:
+
+```
+pm2 start tablo_npvr.py --interpreter python3 --name tablo
+pm2 start epg.py --interpreter python3 --name tablo-epg --no-autorestart --cron-restart "0 4 * * *"
+pm2 save
+```
+
+The first command runs the server. The second runs `epg.py` now and again every day at 4 AM. Playlist changes are not automatic, so run `python3 channel_update.py` after a channel rescan.
+
+Useful commands: `pm2 status`, `pm2 logs tablo`, `pm2 restart tablo`, `pm2 stop tablo`.
+
+Start at boot:
+- Linux with systemd: run `pm2 startup`, run the command it prints, then `pm2 save`.
+- Termux has no systemd. Install the Termux:Boot app and create `~/.termux/boot/pm2.sh`:
+
+```
+#!/data/data/com.termux/files/usr/bin/sh
+termux-wake-lock
+pm2 resurrect
+```
+
+Then `chmod +x ~/.termux/boot/pm2.sh`.
